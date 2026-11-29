@@ -257,6 +257,8 @@ function startBusy(){BUSY=true;ABORT=false;enable();$("cancelBox").style.display
 function endBusy(){BUSY=false;enable();$("cancelBox").style.display="none";$("mgr").style.display="block";prompt_("");arrow(null);oval("");bar(0);}
 function resetLater(ms){clearTimeout(CLR);CLR=setTimeout(function(){$("code").value="";hideMsg();},ms);}
 
+// بعد الرد: الصورة وشيت الحضور بيتعملوا في الخلفية (الموظف مش بيستنى) — ولو النت فصل بنحاول تاني
+function after_(a,n){api("kioskAfter",a,90000).catch(function(){if(n>1)setTimeout(function(){after_(a,n-1);},8000);});}
 async function punch(type){
   var code=$("code").value.trim();
   if(!code){show("اكتب الكود","err");return;}
@@ -274,8 +276,9 @@ async function punch(type){
     prompt_("");
     if(L.err){endBusy();show(L.err,"err");resetLater(9000);return;}
     show("جاري التسجيل...","wait");
-    var r=await api("kioskPunch",[TOK,code,"",type,L.img,0,L.desc]);
+    var r=await api("kioskPunch",[TOK,code,"",type,L.img,0,L.desc,true]);
     endBusy();show(r.msg,r.ok?"ok":"err");resetLater(r.ok?6000:9000);
+    if(r.ok&&r.after)after_([TOK,code,type,L.img,r.after],3);
   }catch(e){endBusy();if(e.message!=="ABORT"){show("حصلت مشكلة: "+e.message,"err");resetLater(9000);}else{hideMsg();}}
 }
 async function enroll(){
