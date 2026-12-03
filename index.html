@@ -256,6 +256,11 @@ async function enrollShots(){
 function startBusy(){BUSY=true;ABORT=false;enable();$("cancelBox").style.display="flex";$("mgr").style.display="none";hideMsg();clearTimeout(CLR);}
 function endBusy(){BUSY=false;enable();$("cancelBox").style.display="none";$("mgr").style.display="block";prompt_("");arrow(null);oval("");bar(0);}
 function resetLater(ms){clearTimeout(CLR);CLR=setTimeout(function(){$("code").value="";hideMsg();},ms);}
+// حضور على طول بعد الانصراف: نسأل الموظف الأول (شيفت جديد ولا داس بالغلط)
+function askNew(t,yes){var m=$("msg");m.innerHTML="";m.className="wait";m.style.display="block";var d=document.createElement("div");d.textContent=t;m.appendChild(d);
+  var mk=function(txt,bg,fn){var b=document.createElement("button");b.type="button";b.textContent=txt;b.style.cssText="margin:12px 6px 0;padding:12px 18px;font-size:19px;border:0;border-radius:12px;color:#fff;background:"+bg;b.onclick=function(){clearTimeout(CLR);fn();};m.appendChild(b);};
+  mk("أيوه، شيفت جديد","#1a7f37",yes);mk("لأ، دوست بالغلط","#888",function(){show("تمام، مفيش حاجة اتسجلت","ok");resetLater(5000);});
+  resetLater(25000);}
 
 // بعد الرد: الصورة وشيت الحضور بيتعملوا في الخلفية (الموظف مش بيستنى) — ولو النت فصل بنحاول تاني
 function after_(a,n){api("kioskAfter",a,90000).catch(function(){if(n>1)setTimeout(function(){after_(a,n-1);},8000);});}
@@ -277,6 +282,10 @@ async function punch(type){
     if(L.err){endBusy();show(L.err,"err");resetLater(9000);return;}
     show("جاري التسجيل...","wait");
     var r=await api("kioskPunch",[TOK,code,"",type,L.img,0,L.desc,true]);
+    if(r.confirm){endBusy();askNew(r.msg,async function(){if(BUSY)return;startBusy();try{show("جاري التسجيل...","wait");
+      var r2=await api("kioskPunch",[TOK,code,"","in!",L.img,0,L.desc,true]);
+      endBusy();show(r2.msg,r2.ok?"ok":"err");resetLater(r2.ok?6000:9000);if(r2.ok&&r2.after)after_([TOK,code,"in",L.img,r2.after],3);
+    }catch(e){endBusy();show("حصلت مشكلة: "+e.message,"err");resetLater(9000);}});return;}
     endBusy();show(r.msg,r.ok?"ok":"err");resetLater(r.ok?6000:9000);
     if(r.ok&&r.after)after_([TOK,code,type,L.img,r.after],3);
   }catch(e){endBusy();if(e.message!=="ABORT"){show("حصلت مشكلة: "+e.message,"err");resetLater(9000);}else{hideMsg();}}
